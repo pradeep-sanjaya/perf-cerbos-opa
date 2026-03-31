@@ -1,0 +1,8 @@
+server:
+  httpListenAddr: ":3592"
+
+storage:
+  driver: "disk"
+  disk:
+    # Use a subdirectory for policies so config.yaml is not treated as a policy file
+    directory: "/volume/policies"

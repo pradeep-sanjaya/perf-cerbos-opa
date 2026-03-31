@@ -1,0 +1,31 @@
+apiVersion: api.cerbos.dev/v1
+resourcePolicy:
+  version: "default"
+
+  resource: "patient"
+
+  rules:
+    - actions: ["view"]
+      effect: EFFECT_ALLOW
+
+      roles:
+        - doctor
+
+      condition:
+        match:
+          any:
+            of:
+              # Normal access based on hospital, department, and assignment
+              - all:
+                  of:
+                    # Same hospital
+                    - expr: request.principal.attr.hospital_id == request.resource.attr.hospital_id
+
+                    # Relationship OR department
+                    - any:
+                        of:
+                          # ReBAC: assigned doctor
+                          - expr: request.principal.id in request.resource.attr.assigned_doctors
+
+                          # ABAC: same department
+                          - expr: request.principal.attr.department == request.resource.attr.department

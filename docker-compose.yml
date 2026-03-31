@@ -1,0 +1,51 @@
+services:
+  cerbos:
+    image: ghcr.io/cerbos/cerbos:latest
+    container_name: cerbos
+    ports:
+      - "3592:3592"
+    volumes:
+      - ./volume/cerbos:/volume
+    command: ["server", "--config=/volume/config.yaml"]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"      # limit Cerbos to 2 CPU cores
+          memory: 128M      # limit Cerbos to 128 MiB RAM
+
+  opa:
+    image: openpolicyagent/opa:latest
+    container_name: opa
+    ports:
+      - "8181:8181"
+    volumes:
+      - ./volume/opa:/volume
+    command: ["run", "--server", "--addr=0.0.0.0:8181", "/volume"]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"      # limit OPA to 2 CPU core
+          memory: 128M       # limit OPA to 128M MiB RAM
+
+  k6-cerbos:
+    image: grafana/k6:latest
+    container_name: k6-cerbos
+    volumes:
+      - ./k6-scripts/cerbos:/scripts
+    working_dir: /scripts
+    entrypoint: ["k6", "run", "test.js"]
+    depends_on:
+      - cerbos
+
+  k6-opa:
+    image: grafana/k6:latest
+    container_name: k6-opa
+    volumes:
+      - ./k6-scripts/opa:/scripts
+    working_dir: /scripts
+    entrypoint: ["k6", "run", "test.js"]
+    depends_on:
+      - opa
+
